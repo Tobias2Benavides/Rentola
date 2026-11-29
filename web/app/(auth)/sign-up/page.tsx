@@ -4,22 +4,54 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { recordTermsAcceptance } from '@/lib/termsAcceptance'
+import type { AccountType } from '@/lib/types'
 
 export default function SignUpPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [agreedToTerms, setAgreedToTerms] = useState(false)
+  // Deliberately starts as null, not 'private': a default would be an
+  // answer we put in the user's mouth, and art. 6:230m lid 3 BW wants the
+  // lister's own declaration. Submit stays disabled until they pick one.
+  const [accountType, setAccountType] = useState<AccountType | null>(null)
+  const [kvkNumber, setKvkNumber] = useState('')
+  const [legalName, setLegalName] = useState('')
+  const [vatNumber, setVatNumber] = useState('')
+  const [businessAddress, setBusinessAddress] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
 
+  const traderDetailsMissing =
+    accountType === 'trader' && (!kvkNumber.trim() || !legalName.trim())
+
   const isDisabled =
-    !email || !password || !confirmPassword || password !== confirmPassword || !agreedToTerms || isLoading
+    !email ||
+    !password ||
+    !confirmPassword ||
+    password !== confirmPassword ||
+    !agreedToTerms ||
+    accountType === null ||
+    traderDetailsMissing ||
+    isLoading
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+
+    // Backstop for a submit that reaches here with no declaration (the
+    // button is disabled, but never rely only on that for a required
+    // legal disclosure).
+    if (accountType === null) {
+      setError('Please tell us whether you are renting out privately or as a business.')
+      return
+    }
+    if (traderDetailsMissing) {
+      setError('A business account needs a KVK number and a registered legal name.')
+      return
+    }
+
     setIsLoading(true)
 
     const supabase = createClient()
@@ -28,6 +60,21 @@ export default function SignUpPage() {
       password,
       options: {
         emailRedirectTo: `${window.location.origin}/auth/callback`,
+        // Read by handle_new_user() in 021_account_type_and_student_badge.sql,
+        // which writes it to profiles in the same transaction that creates
+        // the row. Passed as metadata rather than a follow-up profiles
+        // update because with email confirmation on there is no session
+        // here yet, so RLS would reject that update.
+        data:
+          accountType === 'trader'
+            ? {
+                account_type: 'trader',
+                kvk_number: kvkNumber.trim(),
+                legal_name: legalName.trim(),
+                vat_number: vatNumber.trim() || null,
+                business_address: businessAddress.trim() || null,
+              }
+            : { account_type: 'private' },
       },
     })
 
@@ -123,6 +170,122 @@ export default function SignUpPage() {
               <p className="text-xs text-red-500">Passwords do not match</p>
             )}
           </div>
+
+          {/* Required trader/consumer declaration -- art. 6:230m lid 3 BW.
+              Not skippable: there is no pre-selected option and the submit
+              button stays disabled until one is chosen. */}
+          <fieldset
+            data-testid="account-type-declaration"
+            className="space-y-2 rounded-xl bg-gray-50 p-4"
+          >
+            <legend className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+              Are you renting out as a private individual, or in the course of a business or
+              profession?
+            </legend>
+            <p className="text-xs text-gray-400">
+              Required. Renters are shown this on every listing you post, because the law entitles
+              them to know who they are contracting with.
+            </p>
+
+            {([
+              {
+                value: 'private' as const,
+                label: 'As a private individual',
+                hint: 'You are renting out your own things, not as a business.',
+              },
+              {
+                value: 'trader' as const,
+                label: 'In the course of a business or profession',
+                hint: 'You are a trader — registered with the KVK, or acting commercially.',
+              },
+            ]).map((option) => (
+              <label
+                key={option.value}
+                className={`flex cursor-pointer items-start gap-2.5 rounded-xl bg-white p-3 text-sm ring-1 transition ${
+                  accountType === option.value ? 'ring-2 ring-emerald-600' : 'ring-gray-200'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="account_type"
+                  value={option.value}
+                  checked={accountType === option.value}
+                  onChange={() => setAccountType(option.value)}
+                  className="mt-0.5 h-4 w-4 shrink-0 border-gray-300 text-emerald-700 focus:ring-emerald-600"
+                />
+                <span>
+                  <span className="block font-medium text-gray-900">{option.label}</span>
+                  <span className="block text-xs text-gray-500">{option.hint}</span>
+                </span>
+              </label>
+            ))}
+
+            {accountType === 'private' && (
+              <p className="text-xs leading-relaxed text-gray-500">
+                Your listings will show a &ldquo;Private individual&rdquo; badge, and renters will
+                be told that EU consumer protection does not apply to rentals from a private
+                individual.
+              </p>
+            )}
+
+            {accountType === 'trader' && (
+              <div className="space-y-3 border-t border-gray-200 pt-3">
+                <p className="text-xs leading-relaxed text-gray-500">
+                  Your KVK number is shown on your listings. As a trader you owe renters the full
+                  set of EU consumer rights, including the 14-day right of withdrawal.
+                </p>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    Registered legal name
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="As registered with the KVK"
+                    value={legalName}
+                    onChange={(e) => setLegalName(e.target.value)}
+                    className="w-full rounded-xl bg-white px-4 py-3 text-sm text-gray-900 placeholder-gray-400 ring-1 ring-gray-200 outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    KVK number
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="8 digits"
+                    value={kvkNumber}
+                    onChange={(e) => setKvkNumber(e.target.value)}
+                    className="w-full rounded-xl bg-white px-4 py-3 text-sm text-gray-900 placeholder-gray-400 ring-1 ring-gray-200 outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    VAT number <span className="font-normal normal-case">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="NL123456789B01"
+                    value={vatNumber}
+                    onChange={(e) => setVatNumber(e.target.value)}
+                    className="w-full rounded-xl bg-white px-4 py-3 text-sm text-gray-900 placeholder-gray-400 ring-1 ring-gray-200 outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    Business address <span className="font-normal normal-case">(optional)</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Street, postcode, city"
+                    value={businessAddress}
+                    onChange={(e) => setBusinessAddress(e.target.value)}
+                    className="w-full rounded-xl bg-white px-4 py-3 text-sm text-gray-900 placeholder-gray-400 ring-1 ring-gray-200 outline-none focus:ring-2 focus:ring-emerald-600"
+                  />
+                </div>
+              </div>
+            )}
+          </fieldset>
 
           <label className="flex items-start gap-2.5 text-xs text-gray-500">
             <input

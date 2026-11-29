@@ -1,6 +1,11 @@
 export type RentalStatus = 'pending' | 'approved' | 'declined' | 'active' | 'returned' | 'cancelled'
 export type PaymentStatus = 'unpaid' | 'paid' | 'refunded'
 
+// The lister's own declaration of the capacity they rent out in, required
+// by art. 6:230m lid 3 BW and shown on every listing. See
+// supabase/migrations/021_account_type_and_student_badge.sql.
+export type AccountType = 'private' | 'trader'
+
 export interface Profile {
   id: string
   display_name: string | null
@@ -10,6 +15,16 @@ export interface Profile {
   stripe_account_id: string | null
   stripe_onboarding_complete: boolean
   payment_instructions: string | null
+  account_type: AccountType
+  kvk_number: string | null
+  vat_number: string | null
+  legal_name: string | null
+  business_address: string | null
+  // Optional trust badge -- gates nothing. student_email is the confirmed
+  // academic address, held separately from the login email.
+  student_email: string | null
+  student_verified: boolean
+  student_verified_at: string | null
   is_admin: boolean
   suspended_at: string | null
   suspension_reason: string | null

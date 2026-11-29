@@ -2,7 +2,7 @@
 
 # Terms of Service
 
-**Version 1 — Effective October 8, 2026**
+**Version 2 — Effective November 29, 2026** (version 1: October 8, 2026)
 
 Rentify is operated by Tobias Benavides, a private individual (not a company), trading as "Rentify" ("we", "us", "Rentify"). Contact: tobiasisaac45@gmail.com. Registered address: [ADDRESS – TBD].
 
@@ -10,7 +10,7 @@ By creating an account you agree to these Terms, to the [User-to-User Rental Agr
 
 ## 1. What Rentify is
 
-Rentify is an online platform (an "information society service" / online marketplace under EU law) that lets private individuals list items they own ("listers") and lets other users rent those items ("renters") for short periods.
+Rentify is an online platform (an "information society service" / online marketplace under EU law) that lets users list items they own ("listers") and lets other users rent those items ("renters") for short periods. Most listers are private individuals; some rent out in the course of a business. Which applies is declared by each lister and shown on their listings — see section 7.
 
 **Rentify is not a party to any rental.** Each rental is a direct agreement between the lister and the renter, governed by the [Rental Agreement](/rental-agreement). Rentify does not own, inspect, insure, store, or take possession of any listed item, and does not hold, process, or guarantee any rental payment. We provide the platform that connects users; we are not a rental company, a logistics provider, or an insurer.
 
@@ -49,9 +49,17 @@ Payment happens either:
 
 **Rentify never receives, holds, or has custody of rental payments.** We have no visibility into, and no responsibility for, whether a direct payment was actually sent or received — that is between the two users. Rentify currently charges no commission on rentals; if that changes, we will update this page first.
 
-## 7. Listers are private individuals — no consumer withdrawal right
+## 7. Private individual or trader — declared per lister, shown on every listing
 
-Listers on Rentify act as private individuals, not as traders or businesses. As a result, the EU consumer-law withdrawal right (e.g. the 14-day "cooling-off" period that applies to purchases from a trader) **does not apply** to rentals arranged between users on Rentify. Mandatory consumer protections that apply regardless of who you're contracting with are not affected by this.
+Some listers rent out their own belongings as private individuals. Others rent out in the course of a business or profession ("traders"). **Which one applies is not the same for everyone, and it changes your rights.**
+
+Every lister must declare their status when they create an account, and must keep that declaration accurate and up to date if it changes. Rentify displays the declared status on each of that lister's listings, and again in the booking flow before you are bound by a rental — as a badge reading either "Private individual" or "Business", with the trader's KVK number where one applies.
+
+**If the lister has declared they are a trader:** EU and Dutch consumer law applies to your rental in the normal way, including the 14-day right of withdrawal and the statutory conformity guarantee. Those rights are owed to you by that lister, not by Rentify.
+
+**If the lister has declared they are a private individual:** you are renting from a private individual, and EU consumer protection — including the 14-day right of withdrawal and the statutory conformity guarantee — **does not apply** to that rental. General Dutch contract law still governs the agreement between you, and any mandatory protections that apply regardless of who you contract with are unaffected.
+
+The declaration is the lister's own. Each lister warrants to Rentify and to renters that their declared status is accurate, and undertakes to update it without delay if it stops being accurate — for example on registering with the KVK, or on starting to rent out items commercially. Rentify passes on what the lister has declared; we do not verify it, and we are not the counterparty to any rental (see section 1). A lister who declares inaccurately may have their listings removed or their account suspended under section 9, and is responsible for the consequences of the inaccuracy.
 
 ## 8. No insurance
 

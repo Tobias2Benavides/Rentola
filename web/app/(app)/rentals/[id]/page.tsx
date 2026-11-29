@@ -8,6 +8,7 @@ import BlockUserButton from '@/components/BlockUserButton'
 import ReportButton from '@/components/ReportButton'
 import HandoverPhotos from '@/components/HandoverPhotos'
 import Chat from '@/components/Chat'
+import { ListerStatusBadge, PrivateListerNotice, StudentBadge } from '@/components/ListerStatus'
 import type { Listing, Profile, Rental, RentalStatus, Review } from '@/lib/types'
 
 const STAR_PATH =
@@ -93,6 +94,17 @@ export default async function RentalDetailPage({ params }: { params: { id: strin
             <p className="mt-1 text-sm text-gray-500">
               {isOwner ? 'Renter' : 'Owner'}: {otherParty?.display_name ?? 'Rentify user'}
             </p>
+            {/* Who the renter is contracting with, repeated on the booking
+                itself so the disclosure survives past the listing page --
+                art. 6:230m lid 3 BW. Shown owner-side too, as a record of
+                what was declared to the renter. */}
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <ListerStatusBadge
+                accountType={owner?.account_type ?? 'private'}
+                kvkNumber={owner?.kvk_number}
+              />
+              {otherParty?.student_verified && <StudentBadge />}
+            </div>
             {otherParty && (
               <div className="mt-1 flex items-center gap-2">
                 <BlockUserButton
@@ -114,6 +126,19 @@ export default async function RentalDetailPage({ params }: { params: { id: strin
             </p>
           </div>
         </div>
+
+        {isRenter && (owner?.account_type ?? 'private') === 'private' && (
+          <PrivateListerNotice className="mt-4" />
+        )}
+
+        {isRenter && owner?.account_type === 'trader' && (
+          <p className="mt-4 rounded-xl bg-indigo-50 p-3 text-xs leading-relaxed text-indigo-900">
+            You are renting from a business{owner.legal_name ? ` (${owner.legal_name})` : ''}
+            {owner.kvk_number ? `, KVK ${owner.kvk_number}` : ''}. EU consumer protection,
+            including the 14-day right of withdrawal and the statutory conformity guarantee,
+            applies to this rental.
+          </p>
+        )}
 
         {rental.message && (
           <p className="mt-4 rounded-xl bg-gray-50 p-3 text-sm text-gray-600">&ldquo;{rental.message}&rdquo;</p>

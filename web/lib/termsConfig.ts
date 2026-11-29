@@ -4,7 +4,7 @@
 
 // Bumped whenever terms.md, rental-agreement.md, or privacy.md changes in a
 // way that needs re-acceptance. See TermsGateModal / lib/termsAcceptance.ts.
-export const CURRENT_TERMS_VERSION = 1
+export const CURRENT_TERMS_VERSION = 2
 
 export type TermsDocument = 'terms' | 'rental_agreement' | 'privacy'
 

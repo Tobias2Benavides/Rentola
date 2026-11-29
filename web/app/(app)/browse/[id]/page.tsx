@@ -7,6 +7,7 @@ import MapCore from '@/components/map/MapCoreLoader'
 import RequestRentalForm from '@/components/RequestRentalForm'
 import ReportButton from '@/components/ReportButton'
 import BlockUserButton from '@/components/BlockUserButton'
+import { ListerStatusBadge, PrivateListerNotice, StudentBadge } from '@/components/ListerStatus'
 import type { Listing, Profile } from '@/lib/types'
 
 export default async function ListingDetailPage({ params }: { params: { id: string } }) {
@@ -87,9 +88,30 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
             </div>
           )}
 
-          <p className="inline-block rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-500">
-            Offered by a private individual. Rentify is not a party to this rental.
-          </p>
+          {/* Pre-contractual disclosure of the lister's declared capacity.
+              Required on every listing by art. 6:230m lid 3 BW -- it used
+              to be a blanket "offered by a private individual" claim here,
+              which rested on no declaration at all. */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <ListerStatusBadge
+                accountType={owner?.account_type ?? 'private'}
+                kvkNumber={owner?.kvk_number}
+              />
+              {owner?.student_verified && <StudentBadge />}
+              <span className="inline-block rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-500">
+                Rentify is not a party to this rental.
+              </span>
+            </div>
+            {(owner?.account_type ?? 'private') === 'private' && <PrivateListerNotice />}
+            {owner?.account_type === 'trader' && owner.legal_name && (
+              <p className="text-xs text-gray-500">
+                Trading as {owner.legal_name}
+                {owner.vat_number ? ` · VAT ${owner.vat_number}` : ''}
+                {owner.business_address ? ` · ${owner.business_address}` : ''}
+              </p>
+            )}
+          </div>
 
           {isOwner && listing.needs_review && (
             <p className="rounded-xl bg-yellow-50 p-3 text-sm text-yellow-800">
@@ -159,6 +181,8 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
               listingId={listing.id}
               pricePerDay={listing.price_per_day}
               blockedDates={blockedDates}
+              ownerAccountType={owner?.account_type ?? 'private'}
+              ownerKvkNumber={owner?.kvk_number ?? null}
             />
           )}
         </div>
