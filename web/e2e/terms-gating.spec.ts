@@ -45,7 +45,12 @@ test('signup is blocked until the terms checkbox is checked', async ({ page }) =
   await page.getByPlaceholder('At least 8 characters').fill('TestPassword123!')
   await page.getByPlaceholder('Re-enter your password').fill('TestPassword123!')
 
+  // Two independent gates now: the terms checkbox and the trader/private
+  // declaration (see 021_account_type_and_student_badge.sql). Satisfying
+  // only one must not enable the button.
   await expect(page.getByRole('button', { name: 'Create Account' })).toBeDisabled()
   await page.getByLabel(/I am 18 or older/).check()
+  await expect(page.getByRole('button', { name: 'Create Account' })).toBeDisabled()
+  await page.getByRole('radio', { name: /As a private individual/ }).check()
   await expect(page.getByRole('button', { name: 'Create Account' })).toBeEnabled()
 })

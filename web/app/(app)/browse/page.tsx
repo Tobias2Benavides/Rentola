@@ -18,14 +18,23 @@ export default async function BrowsePage({
 
   const { data: listings } = await query.returns<Listing[]>()
 
+  type OwnerSummary = Pick<
+    Profile,
+    'id' | 'average_rating' | 'account_type' | 'kvk_number' | 'student_verified'
+  >
+
   const ownerIds = Array.from(new Set((listings ?? []).map((l) => l.owner_id)))
   const { data: owners } = ownerIds.length
-    ? await supabase.from('profiles').select('id, average_rating').in('id', ownerIds).returns<Pick<Profile, 'id' | 'average_rating'>[]>()
-    : { data: [] as Pick<Profile, 'id' | 'average_rating'>[] }
-  const ratingByOwnerId = new Map((owners ?? []).map((o) => [o.id, o.average_rating]))
+    ? await supabase
+        .from('profiles')
+        .select('id, average_rating, account_type, kvk_number, student_verified')
+        .in('id', ownerIds)
+        .returns<OwnerSummary[]>()
+    : { data: [] as OwnerSummary[] }
+  const ownerById = new Map((owners ?? []).map((o) => [o.id, o]))
 
   // Build one plain, serializable array to hand to the client component --
-  // a JS Map (ratingByOwnerId above) or the raw owners/Profile rows aren't
+  // a JS Map (ownerById above) or the raw owners/Profile rows aren't
   // needed on the client and a Map instance isn't serializable as a prop.
   const displayListings: BrowseListingDisplay[] = (listings ?? []).map((listing) => ({
     id: listing.id,
@@ -35,9 +44,14 @@ export default async function BrowsePage({
     thumbUrl: listing.photos[0]
       ? supabase.storage.from('listing-photos').getPublicUrl(listing.photos[0]).data.publicUrl
       : null,
-    rating: ratingByOwnerId.get(listing.owner_id) ?? 0,
+    rating: ownerById.get(listing.owner_id)?.average_rating ?? 0,
     latitude: listing.latitude,
     longitude: listing.longitude,
+    // Fall back to 'private' when the owner row somehow isn't loaded --
+    // it is the safe default and the more protective disclosure.
+    accountType: ownerById.get(listing.owner_id)?.account_type ?? 'private',
+    kvkNumber: ownerById.get(listing.owner_id)?.kvk_number ?? null,
+    studentVerified: ownerById.get(listing.owner_id)?.student_verified ?? false,
   }))
 
   return (

@@ -3,12 +3,18 @@ import Link from 'next/link'
 import Image from 'next/image'
 import ConnectStripeButton from '@/components/ConnectStripeButton'
 import BlockUserButton from '@/components/BlockUserButton'
+import StudentVerification from '@/components/StudentVerification'
+import { ListerStatusBadge, StudentBadge } from '@/components/ListerStatus'
 import type { Block, Profile, Review } from '@/lib/types'
 
 const STAR_PATH =
   'M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z'
 
-export default async function ProfilePage() {
+export default async function ProfilePage({
+  searchParams,
+}: {
+  searchParams: { student_verification?: string; reason?: string }
+}) {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -123,6 +129,16 @@ export default async function ProfilePage() {
           <p className="text-gray-300">Add a bio to let others know about you</p>
         )}
 
+        {/* Declared capacity + optional student badge -- the same pair
+            renters see on this user's listings. */}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <ListerStatusBadge
+            accountType={profile?.account_type ?? 'private'}
+            kvkNumber={profile?.kvk_number}
+          />
+          {profile?.student_verified && <StudentBadge />}
+        </div>
+
         {/* Rating */}
         <div className="flex items-center gap-1.5">
           <svg className={`h-4 w-4 ${profile && profile.average_rating > 0 ? 'text-yellow-400' : 'text-gray-300'}`} viewBox="0 0 20 20" fill="currentColor">
@@ -166,6 +182,28 @@ export default async function ProfilePage() {
           </div>
         )}
       </div>
+
+      {/* Outcome of the email-confirmation redirect (see
+          app/api/student-verification/confirm/route.ts) */}
+      {searchParams.student_verification === 'confirmed' && (
+        <p className="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800">
+          Your student email is confirmed — the verified-student badge is live on your profile and
+          your listings.
+        </p>
+      )}
+      {(searchParams.student_verification === 'failed' ||
+        searchParams.student_verification === 'invalid') && (
+        <p className="rounded-2xl bg-red-50 p-4 text-sm text-red-700">
+          That verification link didn&apos;t work
+          {searchParams.reason ? `: ${searchParams.reason}` : '.'} You can request a new one below.
+        </p>
+      )}
+
+      {/* Student verification (optional) */}
+      <StudentVerification
+        isVerified={Boolean(profile?.student_verified)}
+        studentEmail={profile?.student_email ?? null}
+      />
 
       {/* Payouts */}
       <div className="space-y-2 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-900/5">

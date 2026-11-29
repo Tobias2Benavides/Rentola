@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { formatPrice, rentalDays } from '@/lib/format'
 import AvailabilityCalendar from '@/components/AvailabilityCalendar'
+import { ListerStatusBadge, PrivateListerNotice } from '@/components/ListerStatus'
+import type { AccountType } from '@/lib/types'
 
 interface BlockedRange {
   start_date: string
@@ -16,10 +18,14 @@ export default function RequestRentalForm({
   listingId,
   pricePerDay,
   blockedDates,
+  ownerAccountType,
+  ownerKvkNumber,
 }: {
   listingId: string
   pricePerDay: number
   blockedDates: BlockedRange[]
+  ownerAccountType: AccountType
+  ownerKvkNumber: string | null
 }) {
   const router = useRouter()
 
@@ -90,8 +96,28 @@ export default function RequestRentalForm({
         </div>
       )}
 
+      {/* The declared capacity of the person you are about to contract
+          with, shown again here -- art. 6:230m lid 3 BW wants it before
+          the renter is bound, not only on the listing page they may have
+          scrolled past. The old copy asserted "private individual, not a
+          trader" for everyone, which is now simply read from the owner's
+          own declaration. */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-gray-500">You are renting from:</span>
+          <ListerStatusBadge accountType={ownerAccountType} kvkNumber={ownerKvkNumber} />
+        </div>
+        {ownerAccountType === 'private' ? (
+          <PrivateListerNotice />
+        ) : (
+          <p className="rounded-xl bg-indigo-50 p-3 text-xs leading-relaxed text-indigo-900">
+            This lister has declared that they rent out in the course of a business. EU consumer
+            protection, including the 14-day right of withdrawal, applies to this rental.
+          </p>
+        )}
+      </div>
+
       <div className="space-y-1.5 rounded-xl bg-gray-50 p-3 text-xs text-gray-500">
-        <p>The lister is a private individual, not a trader -- the EU 14-day consumer withdrawal right doesn&apos;t apply to this booking.</p>
         <p>Rentify provides no insurance for this rental.</p>
         <p>Payment happens via Stripe Checkout once the owner approves, or directly between you and the owner if they haven&apos;t connected Stripe payouts yet.</p>
       </div>
