@@ -6,6 +6,14 @@ import { createAdminClient } from '@/lib/supabase/admin'
 // verified via CRON_SECRET, which Vercel sends as a Bearer token for
 // scheduled invocations.
 export async function GET(request: NextRequest) {
+  // A missing CRON_SECRET is a deployment fault, not an unauthorized caller.
+  // Distinguish the two: otherwise an unset variable looks exactly like a
+  // rejected request and the job appears to run forever while doing nothing.
+  if (!process.env.CRON_SECRET) {
+    console.error('CRON_SECRET is not set — this cron cannot run. See web/.env.example.')
+    return NextResponse.json({ error: 'CRON_SECRET is not configured' }, { status: 500 })
+  }
+
   const authHeader = request.headers.get('authorization')
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
