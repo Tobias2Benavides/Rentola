@@ -1,90 +1,67 @@
-# Rentify v4 — things only you can do
+# Rentify v4 — what's left
 
-Two short jobs. Both need your logged-in dashboards, so they can't be done from the repo.
-
----
-
-## 1. Apply migration 020 — fixes dead notification-email links
-
-**Why this matters:** migration `020_notification_url_rentifyapp.sql` is in the repo but has
-never been run against the database. The live `notify_new_notification()` function still points
-at `https://rentify.nl/api/notifications/send-email`, and `rentify.nl` no longer resolves at all.
-Every notification email the app sends therefore links somewhere dead — a real rental-request
-email from 9 Oct 2026 linked to `https://rentify.nl/rentals/<uuid>`. Running this fixes it.
-
-**Where to get the secret:** `SUPABASE_DB_WEBHOOK_SECRET`, as already set in the Vercel
-environment variables for the `rentola-ip42` project (Settings → Environment Variables). It must
-match exactly, character for character — the `/api/notifications/send-email` route compares the
-`x-webhook-secret` header against it and returns 401 on any mismatch. Don't generate a new one,
-and don't commit it anywhere.
-
-**How to run it:** Supabase Dashboard → SQL Editor → New query. Paste the block below, replace
-`PASTE_THE_SECRET_HERE` (and nothing else) with the real value, then Run.
-
-```sql
-create or replace function public.notify_new_notification()
-returns trigger
-language plpgsql
-security definer set search_path = ''
-as $$
-begin
-    perform net.http_post(
-        url := 'https://rentifyapp.nl/api/notifications/send-email',
-        body := jsonb_build_object('record', to_jsonb(new)),
-        headers := jsonb_build_object(
-            'Content-Type', 'application/json',
-            'x-webhook-secret', 'PASTE_THE_SECRET_HERE'   -- <<< replace this one string
-        ),
-        timeout_milliseconds := 5000
-    );
-    return new;
-end;
-$$;
-```
-
-That's the whole migration. The `notification_emails` trigger already exists from migration 010
-and keeps working — replacing the function it calls is enough, so there is no trigger to recreate
-and nothing to drop first.
-
-**To check it worked:** trigger any notification (send yourself a rental request from a second
-account) and confirm the email arrives with a `rentifyapp.nl` link.
+Most of this file was a set of instructions for applying two migrations. Both are
+done; see "Already done" at the bottom so nobody re-runs them. What remains:
 
 ---
 
-## 2. Apply migration 021 — trader declaration + student badge
+## 1. Raise the DNS TTL at TransIP
 
-`supabase/migrations/021_account_type_and_student_badge.sql` is new in this branch and also needs
-running. It contains no secrets, so paste it into the SQL Editor as-is, unchanged.
+- [ ] `rentifyapp.nl`, TTL 300s → 3600s.
 
-Run it **before** this branch is merged and deployed — the signup page writes `account_type` from
-the first moment it is live, and the listing pages read it.
-
----
-
-## 3. Dashboard clicks — Vercel and DNS
-
-Short checklist, nothing in the repo depends on these:
-
-- [ ] **Vercel** — in the `rentola-ip42` project, Settings → Domains, remove the dead `rentify.nl`
-      and `www.rentify.nl` domains. They can never resolve again (the registration is gone), so
-      they only clutter the domain list and make the project look misconfigured.
-- [ ] **TransIP** — raise the DNS TTL for `rentifyapp.nl` from 300s to something normal (3600s is
-      fine). 300s was set deliberately during the migration so mistakes could be undone quickly;
-      that window has passed and a low TTL just means more lookups.
-- [ ] **Supabase** — Authentication → URL Configuration, confirm the redirect allow-list matches
-      `supabase/config.toml` (now `https://rentifyapp.nl` and `https://rentifyapp.nl/auth/callback`).
-      The background notes say this was already done on 19 Nov; worth a glance while you're there.
+300s was set deliberately during the October/November domain migration so a mistake
+could be undone within minutes. That window has long passed, and a low TTL now just
+means more lookups for no benefit. Pure housekeeping, no deadline.
 
 ---
 
-## 4. Read the terms change before it ships
+## 2. Legal question for a lawyer — the 14-day withdrawal right
 
-`web/content/legal/en/terms.md` §7 has been rewritten. The old text asserted flatly that every
-lister is a private individual — which was never verified and, now that traders can declare
-themselves, would be false. The new text says status is declared per lister and shown on each
-listing.
+`web/content/legal/en/terms.md` §7 tells renters that on a **trader** listing they get
+the 14-day right of withdrawal.
 
-This is legal copy carrying a statutory obligation (`art. 6:230m lid 3 BW`). Read it yourself
-before it goes live. `CURRENT_TERMS_VERSION` has been bumped to 2, so every existing user gets a
-blocking re-acceptance modal on their next visit — which is the intended behaviour for a change
-of this kind, but it does mean the wording is the first thing your users will see.
+**That may be over-stated.** `art. 6:230p BW` exempts several contract types from the
+withdrawal right, including services tied to a specific date or period of performance
+— the provision that covers car hire, accommodation and leisure bookings. A
+fixed-date short-term item rental may well fall inside that carve-out, in which case
+the sentence promises renters a right they do not actually have.
+
+Over-promising a consumer right is the safer direction to be wrong in than denying
+one, and it affects nobody today because there are no trader accounts on the platform.
+But it is wrong either way. Ask before the first trader signs up.
+
+While you are at it: the terms header still reads
+`Registered address: [ADDRESS – TBD]`. The KVK registration will resolve that.
+
+---
+
+## 3. Run the e2e suite
+
+- [ ] `cd web && npm run test:e2e`
+
+It has never been run against migration 021. Needs `.env.local` with the Supabase
+credentials plus `TEST_USER_EMAIL` / `TEST_USER_PASSWORD`. Two files are specifically
+untested: `web/e2e/lister-status.spec.ts` (new) and the signup-gating test in
+`web/e2e/terms-gating.spec.ts` (updated for the second gate).
+
+---
+
+## Already done — do not repeat
+
+Applied to production on **29 November 2026**:
+
+- **Migration 020** (`020_notification_url_rentifyapp.sql`) — run in the SQL Editor
+  with the real webhook secret. Notification emails now link to `rentifyapp.nl`
+  instead of the dead `rentify.nl`. Verified: the function body contains the new
+  domain and neither the placeholder nor the old URL.
+- **Migration 021** (`021_account_type_and_student_badge.sql`) — run in the SQL
+  Editor. Verified: 8 new `profiles` columns, the `student_verified` guard trigger
+  armed, no profile without a declaration, no unearned badges.
+- **`SUPABASE_DB_WEBHOOK_SECRET` rotated** in Vercel and redeployed. The old value is
+  gone; the current one exists only in Vercel and inside
+  `notify_new_notification()`. Rotating it again means re-running 020 with the new
+  value — the note on the Vercel variable says so.
+- **Dead Vercel domains removed** — `rentify.nl` and `www.rentify.nl` are no longer
+  attached to the `rentola-ip42` project.
+- **Terms bumped to version 2.** Every existing user gets a one-time re-acceptance
+  modal on their next visit. This is intended, not a bug.
