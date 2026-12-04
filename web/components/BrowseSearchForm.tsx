@@ -32,35 +32,38 @@ export default function BrowseSearchForm({ initialQuery, initialCategory }: Brow
 
   return (
     <div ref={wrapperRef} className="relative">
-      <form className="flex items-stretch overflow-hidden rounded-full border border-gray-200 bg-white shadow-sm transition-shadow focus-within:shadow-md hover:shadow-md">
+      {/* Below sm the three controls cannot share one row without squeezing
+          the text input down to a few characters, so the pill becomes a
+          stacked card and only widens into the rounded-full bar at sm. */}
+      <form className="flex flex-col items-stretch overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm transition-shadow focus-within:shadow-md hover:shadow-md sm:flex-row sm:rounded-full">
         <input
           type="text"
           name="q"
           placeholder="Search listings…"
           defaultValue={initialQuery}
-          className="min-w-0 flex-1 bg-transparent px-6 py-3.5 text-sm text-gray-900 placeholder-gray-400 outline-none"
+          className="min-w-0 flex-1 bg-transparent px-5 py-3 text-sm text-gray-900 placeholder-gray-400 outline-none sm:px-6 sm:py-3.5"
         />
-        <div className="my-2 w-px shrink-0 bg-gray-200" />
+        <div className="mx-5 h-px shrink-0 bg-gray-200 sm:mx-0 sm:my-2 sm:h-auto sm:w-px" />
         <input type="hidden" name="category" value={category} />
         <button
           type="button"
           onClick={() => setIsOpen((v) => !v)}
           aria-label="Category"
           data-testid="category-trigger"
-          className="w-36 shrink-0 truncate bg-transparent px-4 py-3.5 text-left text-sm text-gray-700 outline-none sm:w-52"
+          className="w-full truncate bg-transparent px-5 py-3 text-left text-sm text-gray-700 outline-none sm:w-36 sm:shrink-0 sm:px-4 sm:py-3.5 md:w-52"
         >
           {category || 'All categories'}
         </button>
         <button
           type="submit"
-          className="m-1.5 shrink-0 rounded-full bg-emerald-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800"
+          className="m-1.5 shrink-0 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 sm:rounded-full sm:py-0"
         >
           Search
         </button>
       </form>
 
       {isOpen && (
-        <div className="absolute right-[4.5rem] top-full z-20 mt-2 w-56 overflow-hidden rounded-2xl bg-white py-1 shadow-lg ring-1 ring-gray-900/5">
+        <div className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-2xl bg-white py-1 shadow-lg ring-1 ring-gray-900/5 sm:left-auto sm:right-[4.5rem] sm:w-56">
           <button
             type="button"
             onClick={() => choose('')}
