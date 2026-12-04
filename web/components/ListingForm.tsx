@@ -36,7 +36,9 @@ export default function ListingForm({ mode, listingId, initial }: ListingFormPro
   const [title, setTitle] = useState(initial?.title ?? '')
   const [description, setDescription] = useState(initial?.description ?? '')
   const [category, setCategory] = useState(initial?.category ?? CATEGORIES[0])
-  const [pricePerDay, setPricePerDay] = useState(initial?.price_per_day?.toString() ?? '')
+  // `?? ''` would leave a prefilled-but-priceless listing showing "0" --
+  // optional chaining only guards null/undefined, and 0 is neither.
+  const [pricePerDay, setPricePerDay] = useState(initial?.price_per_day ? initial.price_per_day.toString() : '')
   const [pricePerWeek, setPricePerWeek] = useState(initial?.price_per_week?.toString() ?? '')
   const [city, setCity] = useState(initial?.city ?? '')
   const [location, setLocation] = useState<LocationValue>({
