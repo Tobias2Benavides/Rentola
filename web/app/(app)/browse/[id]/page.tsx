@@ -31,6 +31,17 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
   const photoUrls = listing.photos.map((path) => supabase.storage.from('listing-photos').getPublicUrl(path).data.publicUrl)
   const isOwner = listing.owner_id === user!.id
 
+  // A deactivated listing used to stay fully readable by direct link, which
+  // defeats remove_listing: the takedown writes a moderation record and
+  // notifies the owner, and then anyone holding the URL could still read the
+  // thing that was taken down. Browse already filters on is_active; this page
+  // never did.
+  //
+  // The owner keeps access on purpose. My Listings links here for inactive
+  // listings too, and someone contesting a removal under DSA Art. 17 has to
+  // be able to see what was removed.
+  if (!listing.is_active && !isOwner) notFound()
+
   const { data: blockedDatesData } = await supabase.rpc('get_listing_blocked_dates', { p_listing_id: listing.id })
   const blockedDates = (blockedDatesData ?? []) as { start_date: string; end_date: string }[]
 
@@ -50,6 +61,16 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
       <Link href="/browse" className="text-sm font-medium text-gray-500 hover:text-gray-900">
         ← Back to Browse
       </Link>
+
+      {!listing.is_active && (
+        <p
+          data-testid="inactive-listing-notice"
+          className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900"
+        >
+          This listing is not active. Only you can see this page — it does not appear in Browse
+          and nobody else can open it.
+        </p>
+      )}
 
       {photoUrls.length > 0 && (
         <div className="grid grid-cols-2 gap-2 overflow-hidden rounded-2xl sm:grid-cols-4">
