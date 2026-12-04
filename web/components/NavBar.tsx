@@ -50,28 +50,32 @@ export default function NavBar() {
           Rentify
         </Link>
 
-        {/* The full link row needs ~550px of min-content width, which overflows
-            a phone and makes the browser shrink the whole page to fit. Hide it
-            below md and fall back to the toggle panel underneath. */}
-        <nav className="hidden items-center gap-1 md:flex">
-          {links.map(({ href, label }) => (
-            <Link key={href} href={href} className={linkClasses(href, 'px-3 py-2')}>
-              {label}
-            </Link>
-          ))}
+        <div className="flex items-center gap-1">
+          {/* The full link row needs ~550px of min-content width, which
+              overflows a phone and makes the browser shrink the whole page to
+              fit. Hide it below md and fall back to the toggle panel below. */}
+          <nav className="hidden items-center gap-1 md:flex">
+            {links.map(({ href, label }) => (
+              <Link key={href} href={href} className={linkClasses(href, 'px-3 py-2')}>
+                {label}
+              </Link>
+            ))}
+          </nav>
 
+          {/* Exactly one bell at every width. Two mounted copies share the
+              singleton browser client, so the second one re-subscribes to a
+              realtime channel the first already joined, and realtime-js
+              throws "cannot add postgres_changes callbacks after subscribe()"
+              -- which React turns into a full-page client-side exception. */}
           <NotificationBell />
 
           <button
             onClick={handleSignOut}
-            className="ml-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-900"
+            className="ml-2 hidden rounded-lg px-3 py-2 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-900 md:block"
           >
             Sign out
           </button>
-        </nav>
 
-        <div className="flex items-center gap-1 md:hidden">
-          <NotificationBell />
           <button
             type="button"
             onClick={() => setIsMenuOpen((v) => !v)}
@@ -79,7 +83,7 @@ export default function NavBar() {
             aria-expanded={isMenuOpen}
             aria-controls="mobile-menu"
             data-testid="mobile-menu-toggle"
-            className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-900"
+            className="rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-50 hover:text-gray-900 md:hidden"
           >
             <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               {isMenuOpen ? (
