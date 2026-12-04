@@ -39,11 +39,12 @@ export default function RequestForm() {
       city: city.trim(),
     })
 
-    setIsLoading(false)
     if (insertError) {
+      setIsLoading(false)
       setError(insertError.message)
       return
     }
+    // Left loading on purpose -- see RequestRentalForm.
     router.push('/requests')
     router.refresh()
   }

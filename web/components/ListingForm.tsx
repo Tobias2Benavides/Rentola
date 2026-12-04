@@ -149,18 +149,20 @@ export default function ListingForm({ mode, listingId, initial }: ListingFormPro
         .select('id')
         .single()
 
-      setIsLoading(false)
       if (insertError) {
+        setIsLoading(false)
         setError(insertError.message)
         return
       }
+      // Left loading on purpose -- see RequestRentalForm. A double click
+      // here publishes the same item twice, photos and all.
       router.push(`/browse/${data.id}`)
       router.refresh()
     } else {
       const { error: updateError } = await supabase.from('listings').update(payload).eq('id', listingId)
 
-      setIsLoading(false)
       if (updateError) {
+        setIsLoading(false)
         setError(updateError.message)
         return
       }

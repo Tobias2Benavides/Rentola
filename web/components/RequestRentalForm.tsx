@@ -54,11 +54,16 @@ export default function RequestRentalForm({
       p_agreement_accepted: agreementAccepted,
     })
 
-    setIsLoading(false)
     if (rpcError) {
+      setIsLoading(false)
       setError(rpcError.message)
       return
     }
+    // Stay disabled through the navigation. Clearing this before the push
+    // re-enables the button while the route is still changing, and a second
+    // click books the same dates again -- the conflict check in
+    // request_rental only looks at 'approved' and 'active', so a duplicate
+    // pending request goes straight through.
     router.push(`/rentals/${data.id}`)
   }
 
