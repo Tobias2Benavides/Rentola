@@ -51,3 +51,26 @@ test('search controls stack and stay usable at phone width', async ({ page }) =>
   await page.getByRole('button', { name: 'Search' }).click()
   await expect(page).toHaveURL(/category=Musical(\+|%20)Instruments/)
 })
+
+// Rendering the bell once per breakpoint (one copy in the desktop nav, one in
+// the mobile row) crashed every signed-in page: createBrowserClient is a
+// singleton, supabase.channel() hands back the channel the first copy already
+// subscribed to, and .on('postgres_changes') on a joined channel throws.
+// React escalated that to "Application error: a client-side exception".
+test('exactly one notification bell is mounted at phone width', async ({ page }) => {
+  await page.goto('/browse')
+  await expect(page.getByLabel('Notifications')).toHaveCount(1)
+  await expect(page.getByText('Application error')).toHaveCount(0)
+})
+
+test.describe('at desktop width', () => {
+  test.use({ viewport: { width: 1280, height: 800 } })
+
+  test('exactly one notification bell is mounted', async ({ page }) => {
+    await page.goto('/browse')
+    await expect(page.getByLabel('Notifications')).toHaveCount(1)
+    await expect(page.getByTestId('mobile-menu-toggle')).toBeHidden()
+    await expect(page.getByRole('link', { name: 'My Listings' })).toBeVisible()
+    await expect(page.getByText('Application error')).toHaveCount(0)
+  })
+})
