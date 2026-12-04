@@ -1,6 +1,9 @@
 import { createClient } from '@/lib/supabase/server'
 import BrowseSearchForm from '@/components/BrowseSearchForm'
 import BrowseMapView, { type BrowseListingDisplay } from '@/components/BrowseMapView'
+import SuggestedItems from '@/components/SuggestedItems'
+import RequestPrompt from '@/components/RequestPrompt'
+import { SUGGESTION_THRESHOLD } from '@/lib/suggestedItems'
 import type { Listing, Profile } from '@/lib/types'
 
 export default async function BrowsePage({
@@ -54,6 +57,11 @@ export default async function BrowsePage({
     studentVerified: ownerById.get(listing.owner_id)?.student_verified ?? false,
   }))
 
+  // Only prompt on the unfiltered page. Someone who searched for "drill" and
+  // found nothing wants the request flow, not a list of other things to list.
+  const isUnfiltered = !q && !category
+  const showSuggestions = isUnfiltered && displayListings.length < SUGGESTION_THRESHOLD
+
   return (
     <div className="space-y-6">
       <div>
@@ -63,7 +71,11 @@ export default async function BrowsePage({
 
       <BrowseSearchForm initialQuery={q} initialCategory={category} />
 
+      {showSuggestions && <SuggestedItems />}
+
       <BrowseMapView listings={displayListings} />
+
+      <RequestPrompt />
     </div>
   )
 }
