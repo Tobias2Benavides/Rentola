@@ -2,6 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import { formatPrice } from '@/lib/format'
+import { JokeListingBadge } from '@/components/JokeListing'
 import type { Listing } from '@/lib/types'
 
 export default async function MyListingsPage() {
@@ -52,11 +53,17 @@ export default async function MyListingsPage() {
                     <p className="text-sm text-gray-500">
                       {formatPrice(listing.price_per_day)}/day · {listing.city}
                     </p>
-                    {!listing.is_active && (
-                      <span className="mt-1 inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">
-                        Inactive
-                      </span>
-                    )}
+                    {/* A joke is off the default Browse feed, so without a
+                        marker here its owner has no way to tell why it looks
+                        like it never went live. */}
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {listing.listing_kind === 'joke' && <JokeListingBadge />}
+                      {!listing.is_active && (
+                        <span className="inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-500">
+                          Inactive
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <div className="flex gap-3 text-sm font-medium">
                     <Link href={`/browse/${listing.id}`} className="text-gray-500 hover:text-gray-900">

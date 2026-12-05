@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { formatPrice } from '@/lib/format'
 import MapCore from '@/components/map/MapCoreLoader'
 import { ListerStatusBadge, StudentBadge } from '@/components/ListerStatus'
+import { JokeListingBadge } from '@/components/JokeListing'
 import type { AccountType } from '@/lib/types'
 
 const STAR_PATH =
@@ -38,13 +39,26 @@ function EmptyState({ message, hint }: { message: string; hint: string }) {
   )
 }
 
-export default function BrowseMapView({ listings }: { listings: BrowseListingDisplay[] }) {
+// allowMap is false on the joke feed: 022_listing_kind.sql forbids a joke
+// listing from having coordinates, so the toggle could only ever reveal an
+// empty map. isJokeFeed also switches what a card says about its owner --
+// see the badge block below.
+export default function BrowseMapView({
+  listings,
+  allowMap = true,
+  isJokeFeed = false,
+}: {
+  listings: BrowseListingDisplay[]
+  allowMap?: boolean
+  isJokeFeed?: boolean
+}) {
   const [view, setView] = useState<'list' | 'map'>('list')
   const located = listings.filter((l) => l.latitude != null && l.longitude != null)
+  const effectiveView = allowMap ? view : 'list'
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-1 rounded-xl bg-gray-100 p-1 w-fit">
+      <div className={`flex gap-1 rounded-xl bg-gray-100 p-1 w-fit ${allowMap ? '' : 'hidden'}`}>
         <button
           type="button"
           onClick={() => setView('list')}
@@ -65,9 +79,13 @@ export default function BrowseMapView({ listings }: { listings: BrowseListingDis
         </button>
       </div>
 
-      {view === 'list' ? (
+      {effectiveView === 'list' ? (
         listings.length === 0 ? (
-          <EmptyState message="No listings found" hint="Try a different search, or be the first to list something." />
+          isJokeFeed ? (
+            <EmptyState message="Nothing here yet" hint="Nobody has posted a joke listing." />
+          ) : (
+            <EmptyState message="No listings found" hint="Try a different search, or be the first to list something." />
+          )
         ) : (
           <div className="grid gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
             {listings.map((listing) => (
@@ -94,9 +112,22 @@ export default function BrowseMapView({ listings }: { listings: BrowseListingDis
                   )}
                 </div>
                 <p className="mt-0.5 text-sm text-gray-500">{listing.city}</p>
+                {/* On a joke the trader/private declaration and the student
+                    badge are left off on purpose. Both are trust signals
+                    attached to a contract that can never be formed here --
+                    art. 6:230m lid 3 BW disclosure has no addressee when
+                    nothing can be booked -- and spending them on a bit is
+                    how they stop meaning anything on the listings where
+                    they do. */}
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  <ListerStatusBadge accountType={listing.accountType} kvkNumber={listing.kvkNumber} />
-                  {listing.studentVerified && <StudentBadge />}
+                  {isJokeFeed ? (
+                    <JokeListingBadge />
+                  ) : (
+                    <>
+                      <ListerStatusBadge accountType={listing.accountType} kvkNumber={listing.kvkNumber} />
+                      {listing.studentVerified && <StudentBadge />}
+                    </>
+                  )}
                 </div>
                 <p className="mt-1.5 font-semibold text-gray-900">
                   {formatPrice(listing.pricePerDay)}

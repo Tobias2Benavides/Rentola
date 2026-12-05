@@ -6,6 +6,12 @@ export type PaymentStatus = 'unpaid' | 'paid' | 'refunded'
 // supabase/migrations/021_account_type_and_student_badge.sql.
 export type AccountType = 'private' | 'trader'
 
+// A listing is either a real offer or an openly declared joke. A joke is
+// labelled, kept out of the default Browse feed and cannot be booked --
+// request_rental rejects it. See
+// supabase/migrations/022_listing_kind.sql.
+export type ListingKind = 'item' | 'joke'
+
 export interface Profile {
   id: string
   display_name: string | null
@@ -44,6 +50,7 @@ export interface Listing {
   latitude: number | null
   longitude: number | null
   photos: string[]
+  listing_kind: ListingKind
   is_active: boolean
   needs_review: boolean
   flag_reason: string | null
