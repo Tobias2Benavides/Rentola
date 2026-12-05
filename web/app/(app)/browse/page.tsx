@@ -4,18 +4,32 @@ import BrowseMapView, { type BrowseListingDisplay } from '@/components/BrowseMap
 import SuggestedItems from '@/components/SuggestedItems'
 import RequestPrompt from '@/components/RequestPrompt'
 import { SUGGESTION_THRESHOLD } from '@/lib/suggestedItems'
+import Link from 'next/link'
 import type { Listing, Profile } from '@/lib/types'
 
 export default async function BrowsePage({
   searchParams,
 }: {
-  searchParams: { q?: string; category?: string }
+  searchParams: { q?: string; category?: string; kind?: string }
 }) {
   const supabase = createClient()
   const q = searchParams.q?.trim() ?? ''
   const category = searchParams.category ?? ''
 
-  let query = supabase.from('listings').select('*').eq('is_active', true).order('created_at', { ascending: false })
+  // Joke listings (022_listing_kind.sql) live on their own surface. Browse
+  // and its search are for things you can actually rent, so the default
+  // feed asks for kind = 'item' rather than filtering jokes out after the
+  // fact -- a thin catalogue of ten real items must not read as a thin
+  // catalogue of two real items and eight bits. ?kind=joke is the only way
+  // in, and nothing on the way to a booking links to it.
+  const isJokeFeed = searchParams.kind === 'joke'
+
+  let query = supabase
+    .from('listings')
+    .select('*')
+    .eq('is_active', true)
+    .eq('listing_kind', isJokeFeed ? 'joke' : 'item')
+    .order('created_at', { ascending: false })
   if (q) query = query.ilike('title', `%${q}%`)
   if (category) query = query.eq('category', category)
 
@@ -59,23 +73,44 @@ export default async function BrowsePage({
 
   // Only prompt on the unfiltered page. Someone who searched for "drill" and
   // found nothing wants the request flow, not a list of other things to list.
+  // Neither prompt belongs on the joke feed: both exist to grow real supply,
+  // and "be the first to list a tent" under a wall of bits is the wrong ask.
   const isUnfiltered = !q && !category
-  const showSuggestions = isUnfiltered && displayListings.length < SUGGESTION_THRESHOLD
+  const showSuggestions = !isJokeFeed && isUnfiltered && displayListings.length < SUGGESTION_THRESHOLD
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Browse</h1>
-        <p className="mt-1 text-gray-500">Find items to rent near you</p>
+        <h1 className="text-2xl font-bold text-gray-900">{isJokeFeed ? 'Not actually for rent' : 'Browse'}</h1>
+        <p className="mt-1 text-gray-500">
+          {isJokeFeed ? 'Joke listings. None of these can be booked.' : 'Find items to rent near you'}
+        </p>
       </div>
 
       <BrowseSearchForm initialQuery={q} initialCategory={category} />
 
       {showSuggestions && <SuggestedItems />}
 
-      <BrowseMapView listings={displayListings} />
+      {/* Jokes have no location by constraint, so the map toggle would only
+          ever show an empty map on this feed. */}
+      <BrowseMapView listings={displayListings} allowMap={!isJokeFeed} isJokeFeed={isJokeFeed} />
 
-      <RequestPrompt />
+      {!isJokeFeed && <RequestPrompt />}
+
+      {/* Deliberately a quiet link at the bottom, not a tab at the top. The
+          joke feed is a thing you can find and send to a group chat, not a
+          thing the page pushes someone towards on arrival. */}
+      <p className="text-sm text-gray-400">
+        {isJokeFeed ? (
+          <Link href="/browse" className="underline underline-offset-4 hover:text-gray-600">
+            ← Back to things you can actually rent
+          </Link>
+        ) : (
+          <Link href="/browse?kind=joke" className="underline underline-offset-4 hover:text-gray-600">
+            Not actually for rent →
+          </Link>
+        )}
+      </p>
     </div>
   )
 }

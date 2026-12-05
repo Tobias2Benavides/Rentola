@@ -8,6 +8,7 @@ import RequestRentalForm from '@/components/RequestRentalForm'
 import ReportButton from '@/components/ReportButton'
 import BlockUserButton from '@/components/BlockUserButton'
 import { ListerStatusBadge, PrivateListerNotice, StudentBadge } from '@/components/ListerStatus'
+import { JokeListingBadge, JokeListingNotice } from '@/components/JokeListing'
 import type { Listing, Profile } from '@/lib/types'
 
 export default async function ListingDetailPage({ params }: { params: { id: string } }) {
@@ -30,6 +31,7 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
 
   const photoUrls = listing.photos.map((path) => supabase.storage.from('listing-photos').getPublicUrl(path).data.publicUrl)
   const isOwner = listing.owner_id === user!.id
+  const isJoke = listing.listing_kind === 'joke'
 
   // A deactivated listing used to stay fully readable by direct link, which
   // defeats remove_listing: the takedown writes a moderation record and
@@ -90,7 +92,7 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
             <p className="mt-1 text-gray-500">{listing.city}</p>
           </div>
 
-          {listing.latitude != null && listing.longitude != null && (
+          {!isJoke && listing.latitude != null && listing.longitude != null && (
             <div className="space-y-2">
               {listing.address && <p className="text-sm text-gray-500">{listing.address}</p>}
               <MapCore
@@ -112,27 +114,41 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
           {/* Pre-contractual disclosure of the lister's declared capacity.
               Required on every listing by art. 6:230m lid 3 BW -- it used
               to be a blanket "offered by a private individual" claim here,
-              which rested on no declaration at all. */}
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <ListerStatusBadge
-                accountType={owner?.account_type ?? 'private'}
-                kvkNumber={owner?.kvk_number}
-              />
-              {owner?.student_verified && <StudentBadge />}
-              <span className="inline-block rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-500">
-                Rentify is not a party to this rental.
-              </span>
+              which rested on no declaration at all.
+              
+              A joke listing gets the joke notice instead, not both. The
+              disclosure is pre-contractual information for a consumer who
+              is about to be bound, and nobody can be bound by a listing
+              request_rental refuses to book; repeating a trader/private
+              declaration and a verified-student badge on a bit is how both
+              stop carrying weight on the listings that can be booked. */}
+          {isJoke ? (
+            <div className="space-y-2">
+              <JokeListingBadge />
+              <JokeListingNotice />
             </div>
-            {(owner?.account_type ?? 'private') === 'private' && <PrivateListerNotice />}
-            {owner?.account_type === 'trader' && owner.legal_name && (
-              <p className="text-xs text-gray-500">
-                Trading as {owner.legal_name}
-                {owner.vat_number ? ` · VAT ${owner.vat_number}` : ''}
-                {owner.business_address ? ` · ${owner.business_address}` : ''}
-              </p>
-            )}
-          </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <ListerStatusBadge
+                  accountType={owner?.account_type ?? 'private'}
+                  kvkNumber={owner?.kvk_number}
+                />
+                {owner?.student_verified && <StudentBadge />}
+                <span className="inline-block rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-500">
+                  Rentify is not a party to this rental.
+                </span>
+              </div>
+              {(owner?.account_type ?? 'private') === 'private' && <PrivateListerNotice />}
+              {owner?.account_type === 'trader' && owner.legal_name && (
+                <p className="text-xs text-gray-500">
+                  Trading as {owner.legal_name}
+                  {owner.vat_number ? ` · VAT ${owner.vat_number}` : ''}
+                  {owner.business_address ? ` · ${owner.business_address}` : ''}
+                </p>
+              )}
+            </div>
+          )}
 
           {isOwner && listing.needs_review && (
             <p className="rounded-xl bg-yellow-50 p-3 text-sm text-yellow-800">
@@ -196,6 +212,21 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
               >
                 Edit Listing
               </Link>
+            </div>
+          ) : isJoke ? (
+            /* No booking form at all, rather than a disabled one. A joke
+               listing has no dates to pick and request_rental rejects it
+               server-side anyway -- a greyed-out "Request" button would
+               only invite someone to find out why it doesn't work. */
+            <div className="space-y-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-gray-900/5">
+              <JokeListingBadge />
+              <p className="text-sm text-gray-500">
+                There is nothing to book here. Browse{' '}
+                <Link href="/browse" className="underline underline-offset-4 hover:text-gray-900">
+                  things you can actually rent
+                </Link>
+                .
+              </p>
             </div>
           ) : (
             <RequestRentalForm

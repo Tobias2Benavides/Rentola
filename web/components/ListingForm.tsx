@@ -9,7 +9,8 @@ import { CATEGORIES } from '@/lib/categories'
 import { CITIES } from '@/lib/cities'
 import { matchProhibitedKeyword } from '@/lib/prohibitedKeywords'
 import LocationPicker, { type LocationValue } from '@/components/map/LocationPicker'
-import type { Listing } from '@/lib/types'
+import { JOKE_LISTING_NOTICE } from '@/components/JokeListing'
+import type { Listing, ListingKind } from '@/lib/types'
 
 const MAX_PHOTOS = 5
 
@@ -25,6 +26,7 @@ interface ListingFormProps {
     Listing,
     'title' | 'description' | 'category' | 'price_per_day' | 'price_per_week' | 'city' | 'address' | 'latitude' | 'longitude'
   > & {
+    listing_kind?: ListingKind
     photos: ExistingPhoto[]
   }
 }
@@ -55,9 +57,24 @@ export default function ListingForm({ mode, listingId, initial }: ListingFormPro
   const [isAccurate, setIsAccurate] = useState(false)
   const [notProhibited, setNotProhibited] = useState(false)
 
+  // 'joke' means an openly declared bit: labelled everywhere, off the
+  // default Browse feed, and unbookable (022_listing_kind.sql). Choosable
+  // only when creating. Flipping an existing listing's kind would let a
+  // real item with a live rental against it turn into something the
+  // booking path refuses to touch, and there is no reason to allow it --
+  // delete the listing and post the other one.
+  const [listingKind, setListingKind] = useState<ListingKind>(initial?.listing_kind ?? 'item')
+  const isJoke = listingKind === 'joke'
+  const [jokeRulesAccepted, setJokeRulesAccepted] = useState(false)
+
   const totalPhotos = existingPhotos.length + newFiles.length
-  const isDisabled =
-    !title || !city || !pricePerDay || totalPhotos === 0 || !ownsItem || !isAccurate || !notProhibited || isLoading
+  // A joke is not owned, is not safe and is not accurately described, so
+  // asking someone to tick that it is would make the real attestations
+  // worthless. It gets the one attestation that still applies: the rules
+  // on abuse and on using other people, which are the only reason this
+  // kind exists in a reviewable form at all.
+  const attestationsDone = isJoke ? jokeRulesAccepted : ownsItem && isAccurate && notProhibited
+  const isDisabled = !title || !city || !pricePerDay || totalPhotos === 0 || !attestationsDone || isLoading
 
   function addFiles(files: File[]) {
     const room = MAX_PHOTOS - totalPhotos
@@ -134,10 +151,15 @@ export default function ListingForm({ mode, listingId, initial }: ListingFormPro
       price_per_day: parseFloat(pricePerDay),
       price_per_week: pricePerWeek ? parseFloat(pricePerWeek) : null,
       city: city.trim(),
-      address: location.address,
-      latitude: location.latitude,
-      longitude: location.longitude,
+      // listings_joke_has_no_location in 022_listing_kind.sql rejects a
+      // joke that carries coordinates. The picker is hidden below, but
+      // someone who filled it in and then switched to 'joke' would still
+      // be holding a position in state.
+      address: isJoke ? null : location.address,
+      latitude: isJoke ? null : location.latitude,
+      longitude: isJoke ? null : location.longitude,
       photos,
+      listing_kind: listingKind,
       needs_review: matchedKeyword !== null,
       flag_reason: matchedKeyword ? `Matched keyword: "${matchedKeyword}"` : null,
     }
@@ -173,6 +195,44 @@ export default function ListingForm({ mode, listingId, initial }: ListingFormPro
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Kind. Create-only -- see the listingKind state above for why an
+          existing listing cannot be flipped. Two explicit buttons rather
+          than a "this is a joke" checkbox further down: the choice changes
+          which attestations are asked for and whether a location is
+          collected, so it has to be made before the form is filled in, not
+          after. */}
+      {mode === 'create' && (
+        <div className="space-y-2">
+          <label className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+            What is this?
+          </label>
+          <div className="flex gap-1 rounded-xl bg-gray-100 p-1">
+            <button
+              type="button"
+              onClick={() => setListingKind('item')}
+              aria-pressed={!isJoke}
+              data-testid="listing-kind-item"
+              className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                !isJoke ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'
+              }`}
+            >
+              Something to rent out
+            </button>
+            <button
+              type="button"
+              onClick={() => setListingKind('joke')}
+              aria-pressed={isJoke}
+              data-testid="listing-kind-joke"
+              className={`flex-1 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+                isJoke ? 'bg-white text-fuchsia-800 shadow-sm' : 'text-gray-500'
+              }`}
+            >
+              A joke
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Photos */}
       <div className="space-y-2">
         <label className="text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -236,7 +296,7 @@ export default function ListingForm({ mode, listingId, initial }: ListingFormPro
         <label className="text-xs font-semibold uppercase tracking-wide text-gray-500">Title</label>
         <input
           type="text"
-          placeholder="e.g. Electric pressure washer"
+          placeholder={isJoke ? 'e.g. One (1) emotionally available housemate' : 'e.g. Electric pressure washer'}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           className="w-full rounded-xl bg-gray-100 px-4 py-3.5 text-gray-900 placeholder-gray-400 outline-none focus:ring-2 focus:ring-emerald-600"
@@ -317,9 +377,30 @@ export default function ListingForm({ mode, listingId, initial }: ListingFormPro
         </datalist>
       </div>
 
-      <LocationPicker value={location} onChange={setLocation} />
+      {!isJoke && <LocationPicker value={location} onChange={setLocation} />}
 
       {/* Required attestations */}
+      {isJoke ? (
+        <div className="space-y-2.5 rounded-xl bg-fuchsia-50 p-4">
+          <p className="text-xs leading-relaxed text-fuchsia-900">{JOKE_LISTING_NOTICE}</p>
+          <label className="flex items-start gap-2.5 text-sm text-fuchsia-900">
+            <input
+              type="checkbox"
+              checked={jokeRulesAccepted}
+              onChange={(e) => setJokeRulesAccepted(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-fuchsia-300 text-fuchsia-700 focus:ring-fuchsia-600"
+            />
+            <span>
+              This is a joke about me or about a thing, not about a person who did not agree to
+              it, and it does not break the{' '}
+              <Link href="/prohibited" target="_blank" className="underline underline-offset-4">
+                content rules
+              </Link>
+              .
+            </span>
+          </label>
+        </div>
+      ) : (
       <div className="space-y-2.5 rounded-xl bg-gray-50 p-4">
         <label className="flex items-start gap-2.5 text-sm text-gray-700">
           <input
@@ -355,6 +436,7 @@ export default function ListingForm({ mode, listingId, initial }: ListingFormPro
           </span>
         </label>
       </div>
+      )}
 
       {error && <p className="text-sm text-red-500">{error}</p>}
 
